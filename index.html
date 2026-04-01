@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 16 — Constrained Optimization</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:           #0a0a0f;
+  --card:         #111120;
+  --card2:        #0d0d1a;
+  --border:       rgba(120,100,255,0.15);
+  --border-hi:    rgba(120,100,255,0.38);
+  --purple:       #7c6dfa;
+  --purple-light: #a89cff;
+  --purple-dim:   rgba(124,109,250,0.12);
+  --teal:         #2dd4bf;
+  --amber:        #f59e0b;
+  --rose:         #f43f5e;
+  --green:        #4ade80;
+  --sky:          #38bdf8;
+  --orange:       #fb923c;
+  --text:         #e8e6f0;
+  --text-dim:     #9994b8;
+  --text-muted:   #5a5578;
+  --grid-col:     rgba(100,80,220,0.08);
+  --f-display:    'DM Serif Display', serif;
+  --f-mono:       'DM Mono', monospace;
+  --f-ui:         'Syne', sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--f-ui);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--grid-col) 1px,transparent 1px),linear-gradient(90deg,var(--grid-col) 1px,transparent 1px);
+  background-size:40px 40px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(90,60,200,0.09) 0%,transparent 70%)}
+
+.wrap{position:relative;z-index:1;max-width:1260px;margin:0 auto;padding:0 32px 90px}
+
+/* ── HEADER ── */
+header{padding:52px 0 38px;border-bottom:1px solid var(--border);margin-bottom:44px}
+.lec-tag{font-family:var(--f-mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--purple);background:var(--purple-dim);border:1px solid var(--border-hi);
+  padding:4px 12px;border-radius:2px;display:inline-block;margin-bottom:18px}
+h1{font-family:var(--f-display);font-size:clamp(2rem,4vw,3.2rem);font-weight:400;line-height:1.1;letter-spacing:-.02em}
+h1 em{font-style:italic;color:var(--purple-light)}
+.subtitle{font-family:var(--f-mono);font-size:13px;color:var(--text-dim);margin-top:12px;letter-spacing:.03em;line-height:1.7}
+
+/* ── NAV TABS ── */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:44px;padding-bottom:1px;border-bottom:1px solid var(--border)}
+.tab{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  padding:9px 18px;border-radius:3px 3px 0 0;border:1px solid transparent;
+  background:transparent;color:var(--text-muted);cursor:pointer;transition:all .18s;user-select:none;
+  margin-bottom:-1px}
+.tab:hover{color:var(--text);border-color:var(--border)}
+.tab.active{color:var(--text);border-color:var(--border) var(--border) var(--bg);background:var(--card)}
+.section{display:none}.section.active{display:block}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:24px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.card.purple::before{background:linear-gradient(90deg,var(--purple),transparent)}
+.card.teal::before{background:linear-gradient(90deg,var(--teal),transparent)}
+.card.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.card.rose::before{background:linear-gradient(90deg,var(--rose),transparent)}
+.card.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.card.sky::before{background:linear-gradient(90deg,var(--sky),transparent)}
+
+.card-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px}
+.card-title{font-family:var(--f-display);font-size:1.25rem;font-weight:400;margin-bottom:10px}
+.card-body{font-family:var(--f-mono);font-size:12px;color:var(--text-dim);line-height:1.8}
+.card-body strong{color:var(--text);font-weight:500}
+
+.formula{font-family:var(--f-mono);font-size:12px;color:var(--purple-light);
+  background:rgba(0,0,0,.35);border:1px solid var(--border);
+  border-radius:3px;padding:10px 16px;margin:10px 0;line-height:1.7}
+.formula.teal{color:var(--teal)}
+.formula.amber{color:var(--amber)}
+.formula.green{color:var(--green)}
+
+/* ── PILL TAGS ── */
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{font-family:var(--f-mono);font-size:9px;letter-spacing:.07em;padding:3px 10px;border-radius:2px;border:1px solid}
+.pill.purple{color:var(--purple-light);border-color:rgba(124,109,250,.3);background:rgba(124,109,250,.08)}
+.pill.teal{color:var(--teal);border-color:rgba(45,212,191,.3);background:rgba(45,212,191,.08)}
+.pill.amber{color:var(--amber);border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.08)}
+.pill.rose{color:var(--rose);border-color:rgba(244,63,94,.3);background:rgba(244,63,94,.08)}
+.pill.green{color:var(--green);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+.pill.sky{color:var(--sky);border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.08)}
+
+/* ── LAYOUT HELPERS ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:900px){.two-col,.three-col{grid-template-columns:1fr}}
+
+/* ── CANVAS CARDS ── */
+canvas{display:block;background:rgba(4,4,14,.7);border-radius:2px;max-width:100%}
+.canvas-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px}
+
+/* ── SLIDER ── */
+.slider-row{display:flex;align-items:center;gap:12px;margin-top:10px}
+.slider-label{font-family:var(--f-mono);font-size:11px;color:var(--text-dim);min-width:170px}
+.slider-label span{color:var(--text);font-weight:500}
+input[type=range]{flex:1;height:3px;-webkit-appearance:none;background:var(--border-hi);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;cursor:pointer;border:2px solid var(--bg);background:var(--purple);transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3)}
+
+/* ── DL CONNECTION BOX ── */
+.dl-box{background:rgba(56,189,248,.06);border:1px solid rgba(56,189,248,.2);border-radius:4px;padding:16px 20px;margin-top:20px}
+.dl-box-title{font-family:var(--f-mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--sky);margin-bottom:8px}
+.dl-box-body{font-family:var(--f-mono);font-size:11px;color:var(--text-dim);line-height:1.7}
+.dl-box-body strong{color:var(--sky)}
+
+/* ── ALGO STEPS ── */
+.algo{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:3px;padding:14px 18px;margin:12px 0}
+.algo-line{font-family:var(--f-mono);font-size:11px;color:var(--text-dim);line-height:2;display:flex;gap:10px}
+.algo-num{color:var(--text-muted);min-width:20px}
+.algo-line.hi .algo-code{color:var(--amber)}
+.algo-code{color:var(--purple-light)}
+
+/* ── CONVERGENCE TABLE ── */
+.conv-table{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:11px;margin-top:12px}
+.conv-table th{padding:8px 12px;text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border-hi);background:var(--card2)}
+.conv-table td{padding:9px 12px;border-bottom:1px solid rgba(120,100,255,.07);color:var(--text-dim)}
+.conv-table tr:hover td{background:rgba(124,109,250,.06)}
+.conv-table td:first-child{color:var(--text)}
+.cell-rate{color:var(--green)}
+.cell-cond{color:var(--amber)}
+
+/* ── SECTION DIVIDER ── */
+hr{border:none;border-top:1px solid var(--border);margin:32px 0}
+
+/* ── STEP INDICATOR ── */
+.step-row{display:flex;gap:0;margin-bottom:20px}
+.step{font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;padding:7px 16px;
+  border:1px solid var(--border);background:var(--card);color:var(--text-muted);
+  cursor:pointer;transition:all .18s;user-select:none}
+.step:first-child{border-radius:3px 0 0 3px}
+.step:last-child{border-radius:0 3px 3px 0}
+.step:not(:first-child){border-left:none}
+.step:hover{color:var(--text);border-color:var(--border-hi)}
+.step.active{background:var(--purple);color:#fff;border-color:var(--purple)}
+
+/* ── ANNOTATION TOOLTIP ── */
+.tip{display:inline-block;font-family:var(--f-mono);font-size:9px;
+  background:var(--purple-dim);border:1px solid var(--border-hi);
+  color:var(--purple-light);padding:2px 8px;border-radius:2px;cursor:help;
+  position:relative}
+.tip:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--card);border:1px solid var(--border-hi);color:var(--text-dim);
+  font-size:10px;padding:6px 10px;border-radius:3px;white-space:nowrap;z-index:99;
+  pointer-events:none;min-width:200px;white-space:normal;width:220px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="lec-tag">Lecture 16 · 04 March 2026</div>
+  <h1>Constrained <em>Optimization</em></h1>
+  <p class="subtitle">Projection · Gradient Projection · Equality Constraints · Lagrange Multipliers · Sensitivity<br>with connections to deep learning: projected GD, constrained training, Lagrangian penalties</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="projection">Projection</div>
+  <div class="tab" data-tab="gradproj">Gradient Projection</div>
+  <div class="tab" data-tab="lagrange">Lagrange Multipliers</div>
+  <div class="tab" data-tab="sensitivity">Sensitivity</div>
+  <div class="tab" data-tab="deeplearning">Deep Learning</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 1 — PROJECTION
+══════════════════════════════════════════ -->
+<div class="section active" id="sec-projection">
+  <div class="two-col" style="margin-bottom:20px">
+    <div>
+      <div class="card purple">
+        <div class="card-label">// projection theorem</div>
+        <div class="card-title">Projection onto a Convex Set</div>
+        <div class="card-body">
+          Given a <strong>closed convex set</strong> C ⊆ ℝⁿ, the projection of point x onto C is:
+        </div>
+        <div class="formula">Π_C(x) = argmin_{y ∈ C} ‖y − x‖²</div>
+        <div class="card-body">
+          The projection theorem guarantees three key properties when C is closed and convex:
+        </div>
+        <div class="formula teal">
+          (a) Existence &amp; uniqueness: ∃! Π_C(x) for every x<br>
+          (b) Optimality: z = Π_C(x) ⟺ ⟨x−z, y−z⟩ ≤ 0 ∀ y ∈ C<br>
+          (c) Nonexpansiveness: ‖Π_C(x)−Π_C(y)‖ ≤ ‖x−y‖ ∀ x,y
+        </div>
+        <div class="card-body">
+          Property (b) is the <strong>first-order optimality condition</strong> for the projection problem — the angle between (x−z) and any feasible direction (y−z) is ≥ 90°.
+        </div>
+        <div class="pills">
+          <span class="pill purple">closed convex C</span>
+          <span class="pill teal">unique projection</span>
+          <span class="pill green">non-expansive</span>
+          <span class="pill amber">Lipschitz-1 operator</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card teal">
+        <div class="card-label">// interactive — drag x to see projection</div>
+        <div class="card-title">Projection Visualizer</div>
+        <canvas id="proj-canvas" height="300" style="height:300px"></canvas>
+        <div class="slider-row">
+          <span class="slider-label">x₁ = <span id="px1-val">2.5</span></span>
+          <input type="range" id="px1" min="-40" max="40" value="25">
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">x₂ = <span id="px2-val">2.5</span></span>
+          <input type="range" id="px2" min="-40" max="40" value="25">
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Set shape:</span>
+          <select id="proj-shape" style="background:var(--card2);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:3px;font-family:var(--f-mono);font-size:11px;cursor:pointer">
+            <option value="ball">ℓ2 Ball</option>
+            <option value="box">Box [−1,1]²</option>
+            <option value="halfspace">Halfspace</option>
+            <option value="simplex">Simplex</option>
+          </select>
+        </div>
+        <div id="proj-info" style="font-family:var(--f-mono);font-size:10px;color:var(--text-muted);margin-top:8px;line-height:1.6"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="three-col" style="margin-bottom:20px">
+    <div class="card amber">
+      <div class="card-label">// property (a)</div>
+      <div class="card-title" style="font-size:1rem">Existence &amp; Uniqueness</div>
+      <div class="card-body">
+        Closed + convex ⟹ unique projection. Closed ensures the minimizer is attained; convexity ensures it's unique (strict convexity of ‖·‖²).
+      </div>
+      <div class="formula amber" style="font-size:11px">∀ x ∈ ℝⁿ, ∃! z ∈ C: z = Π_C(x)</div>
+    </div>
+    <div class="card rose">
+      <div class="card-label">// property (b)</div>
+      <div class="card-title" style="font-size:1rem">Optimality Condition</div>
+      <div class="card-body">
+        z is the projection iff (x−z) makes an obtuse angle with every feasible direction (y−z). The gradient of ‖y−x‖² points away from C.
+      </div>
+      <div class="formula" style="color:var(--rose);font-size:11px">⟨x−z, y−z⟩ ≤ 0  ∀ y ∈ C</div>
+    </div>
+    <div class="card green">
+      <div class="card-label">// property (c)</div>
+      <div class="card-title" style="font-size:1rem">Non-Expansiveness</div>
+      <div class="card-body">
+        Projection is a contraction: it can only bring points closer together. This is what makes projected GD converge — the operator has Lipschitz constant 1.
+      </div>
+      <div class="formula green" style="font-size:11px">‖Π_C(x) − Π_C(y)‖ ≤ ‖x − y‖</div>
+    </div>
+  </div>
+
+  <div class="dl-box">
+    <div class="dl-box-title">// deep learning connection</div>
+    <div class="dl-box-body">
+      <strong>Weight clipping (Wasserstein GANs):</strong> Training W-GANs requires the discriminator to be 1-Lipschitz. One approach is projecting weights onto ‖w‖ ≤ c after each step — a direct application of the projection theorem onto a ball. 
+      <strong>Spectral normalization</strong> is a smoother alternative that projects onto the set of matrices with σ_max ≤ 1.
+      Non-expansiveness guarantees the projected weight matrix satisfies the Lipschitz constraint every step.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 2 — GRADIENT PROJECTION
+══════════════════════════════════════════ -->
+<div class="section" id="sec-gradproj">
+  <div class="two-col" style="margin-bottom:20px">
+    <div>
+      <div class="card purple">
+        <div class="card-label">// gradient projection algorithm</div>
+        <div class="card-title">Projected Gradient Descent</div>
+        <div class="card-body">
+          Minimize f(x) subject to x ∈ C (closed convex) by taking a gradient step then projecting back:
+        </div>
+        <div class="algo">
+          <div class="algo-line"><span class="algo-num">0.</span><span class="algo-code">Initialize x₀ ∈ C</span></div>
+          <div class="algo-line hi"><span class="algo-num">k.</span><span class="algo-code">x_{k+1} = Π_C( x_k − η·∇f(x_k) )</span></div>
+        </div>
+        <div class="card-body">
+          The projection step enforces feasibility at every iteration. When C = ℝⁿ (unconstrained), Π_C = I and this reduces to standard GD.
+        </div>
+        <div class="formula">Stationary point: x* = Π_C(x* − η·∇f(x*))<br>⟺  ⟨∇f(x*), y − x*⟩ ≥ 0  ∀ y ∈ C</div>
+
+        <hr style="margin:16px 0">
+        <div class="card-label">// convergence rates</div>
+        <table class="conv-table">
+          <thead><tr><th>Assumption</th><th>Step size η</th><th>Rate</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Convex + Lipschitz G</td>
+              <td class="cell-cond">GR/√k</td>
+              <td class="cell-rate">O(GR/√k)</td>
+            </tr>
+            <tr>
+              <td>Convex + L-smooth</td>
+              <td class="cell-cond">1/L</td>
+              <td class="cell-rate">O(LR²/k)</td>
+            </tr>
+            <tr>
+              <td>μ-SC + L-smooth</td>
+              <td class="cell-cond">1/L</td>
+              <td class="cell-rate">O(e^{−μk/L}) linear</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="card-body" style="margin-top:10px;font-size:11px">where R = ‖x₀ − x*‖ (initial distance), G = Lipschitz constant of f</div>
+      </div>
+    </div>
+    <div>
+      <div class="card teal">
+        <div class="card-label">// interactive — watch convergence</div>
+        <div class="card-title">Gradient Projection Simulation</div>
+        <canvas id="gp-canvas" height="300" style="height:300px"></canvas>
+        <div class="slider-row">
+          <span class="slider-label">Step size η = <span id="gp-eta-val">0.15</span></span>
+          <input type="range" id="gp-eta" min="1" max="40" value="15">
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Constraint set:</span>
+          <select id="gp-shape" style="background:var(--card2);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:3px;font-family:var(--f-mono);font-size:11px;cursor:pointer">
+            <option value="ball">ℓ2 Ball</option>
+            <option value="box">Box</option>
+            <option value="halfspace">Halfspace</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="resetGP()" style="font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;background:var(--purple-dim);border:1px solid var(--border-hi);color:var(--purple-light);border-radius:3px;cursor:pointer">Reset</button>
+          <button onclick="stepGP()" style="font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;background:transparent;border:1px solid var(--border);color:var(--text-dim);border-radius:3px;cursor:pointer">Step ×1</button>
+          <button onclick="runGP()" style="font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;background:transparent;border:1px solid var(--border);color:var(--text-dim);border-radius:3px;cursor:pointer">Run</button>
+        </div>
+        <div id="gp-info" style="font-family:var(--f-mono);font-size:10px;color:var(--text-muted);margin-top:8px;line-height:1.6"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-box">
+    <div class="dl-box-title">// deep learning connections</div>
+    <div class="dl-box-body">
+      <strong>Projected GD = constrained fine-tuning.</strong> In federated learning, each device projects its model update onto a norm ball to bound communication cost. In <strong>parameter-efficient fine-tuning (PEFT)</strong>, LoRA constrains Δ W = AB to a low-rank manifold — the projection is onto the Grassmannian. <strong>Frank-Wolfe</strong> (conditional gradient) avoids explicit projection by linearizing the objective over C — preferred when projection is expensive (e.g. nuclear norm ball for matrix completion). The stationary-point condition ⟨∇f(x*), y−x*⟩ ≥ 0 is the KKT condition for inequality constraints.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 3 — LAGRANGE MULTIPLIERS
+══════════════════════════════════════════ -->
+<div class="section" id="sec-lagrange">
+  <div class="two-col" style="margin-bottom:20px">
+    <div>
+      <div class="card purple">
+        <div class="card-label">// equality constrained optimization</div>
+        <div class="card-title">Lagrange Multiplier Theorem</div>
+        <div class="card-body">
+          Problem: minimize f(x) subject to h(x) = 0 where h : ℝⁿ → ℝᵐ.<br><br>
+          <strong>Lagrangian:</strong>
+        </div>
+        <div class="formula">L(x, λ) = f(x) + λᵀh(x)</div>
+        <div class="card-body">
+          If x* is a local minimum and a <strong>regular point</strong> (∇hᵢ(x*) linearly independent), then ∃ unique λ* ∈ ℝᵐ such that:
+        </div>
+        <div class="formula teal">
+          Necessary conditions (1st order):<br>
+          ∇_x L(x*, λ*) = ∇f(x*) + Σᵢ λᵢ* ∇hᵢ(x*) = 0<br>
+          h(x*) = 0  (feasibility)
+        </div>
+        <div class="formula amber">
+          Necessary conditions (2nd order):<br>
+          yᵀ∇²_xx L(x*, λ*) y ≥ 0  ∀ y ∈ null(∇h(x*))
+        </div>
+        <div class="card-body">
+          <strong>Sufficient conditions:</strong> If the above hold with strict inequality in 2nd order, then x* is a strict local minimum.
+        </div>
+        <div class="pills">
+          <span class="pill purple">regular point</span>
+          <span class="pill teal">KKT conditions</span>
+          <span class="pill amber">second order check</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card amber">
+        <div class="card-label">// interactive lagrangian</div>
+        <div class="card-title">Constrained Minimization on Circle</div>
+        <canvas id="lag-canvas" height="320" style="height:320px"></canvas>
+        <div class="card-body" style="font-size:11px;margin-top:10px">
+          minimize f(x₁,x₂) = (x₁−a)² + (x₂−b)² &nbsp;s.t.&nbsp; x₁² + x₂² = r²<br>
+          Contours = level sets of f &nbsp;·&nbsp; Constraint = circle
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Target a = <span id="lag-a-val">1.5</span></span>
+          <input type="range" id="lag-a" min="-30" max="30" value="15">
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Target b = <span id="lag-b-val">1.0</span></span>
+          <input type="range" id="lag-b" min="-30" max="30" value="10">
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Radius r = <span id="lag-r-val">1.5</span></span>
+          <input type="range" id="lag-r" min="5" max="25" value="15">
+        </div>
+        <div id="lag-info" style="font-family:var(--f-mono);font-size:10px;color:var(--text-muted);margin-top:8px;line-height:1.7"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-bottom:20px">
+    <div class="card rose">
+      <div class="card-label">// regular points &amp; feasible directions</div>
+      <div class="card-title">First-Order Feasible Directions</div>
+      <div class="card-body">
+        Given feasible x, direction d is a <strong>first-order feasible direction</strong> if:<br>
+      </div>
+      <div class="formula" style="color:var(--rose)">∇h(x)ᵀ d = 0   (tangent to constraint surface)</div>
+      <div class="card-body">
+        x is a <strong>regular point</strong> if it's feasible and {∇hᵢ(x*)} are linearly independent. Regularity ensures the Lagrange multiplier is unique and the KKT conditions are meaningful.
+      </div>
+      <div class="formula" style="color:var(--rose)">
+        Set of first-order feasible dirs = null(∇h(x))<br>
+        dim = n − m  (degrees of freedom remaining)
+      </div>
+      <div class="card-body" style="margin-top:8px">
+        <strong>Failure of regularity:</strong> at x = (0,0) on constraints x₁ = 0, x₁² = 0 — gradients are dependent. KKT may fail to have unique λ.
+      </div>
+    </div>
+    <div class="card green">
+      <div class="card-label">// solving procedure</div>
+      <div class="card-title">How to Solve Equality-Constrained Problems</div>
+      <div class="card-body"><strong>Step (a) — Stationarity:</strong></div>
+      <div class="formula green" style="font-size:11px">∇f(x) + λᵀ∇h(x) = 0  →  n equations
+h(x) = 0             →  m equations
+Total: n+m unknowns (x ∈ ℝⁿ, λ ∈ ℝᵐ)</div>
+      <div class="card-body"><strong>Step (b) — 2nd order check:</strong> verify the bordered Hessian is positive definite on the null space of ∇h.</div>
+      <div class="card-body"><strong>Step (c) — Compare candidates:</strong> evaluate f at each (x,λ) satisfying the above.</div>
+      <div class="formula green" style="font-size:11px;margin-top:8px">
+        Example: min x₁²+x₂²  s.t. x₁+x₂=1<br>
+        ∇f = (2x₁,2x₂), ∇h = (1,1)<br>
+        KKT: 2x₁+λ=0, 2x₂+λ=0 → x₁=x₂=½, λ=−1
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-box">
+    <div class="dl-box-title">// deep learning connections</div>
+    <div class="dl-box-body">
+      <strong>Augmented Lagrangian / ADMM:</strong> Many constrained DL problems (fairness constraints, safety constraints, architecture constraints) are solved by the augmented Lagrangian: L_ρ(x,λ) = f(x) + λᵀh(x) + (ρ/2)‖h(x)‖². The λ plays exactly the role of the Lagrange multiplier here. 
+      <strong>Constrained policy optimization (CPO)</strong> in RL uses the Lagrangian to enforce safety constraints — the multiplier λ is the "price" of violating the constraint. 
+      <strong>Normalization layers</strong> (BatchNorm, LayerNorm) can be viewed as projecting activations onto the constraint ‖x‖ = 1 or E[x]=0, Var(x)=1 — a manifold projection with Lagrange multipliers given by the scale/shift parameters γ, β.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 4 — SENSITIVITY
+══════════════════════════════════════════ -->
+<div class="section" id="sec-sensitivity">
+  <div class="two-col" style="margin-bottom:20px">
+    <div>
+      <div class="card purple">
+        <div class="card-label">// sensitivity theorem</div>
+        <div class="card-title">Rate of Change of Optimal Value</div>
+        <div class="card-body">
+          Consider a perturbed problem: minimize f(x) s.t. h(x) = c (instead of h(x) = 0).<br><br>
+          Let V(c) = optimal value as a function of c. The <strong>Sensitivity Theorem</strong> states:
+        </div>
+        <div class="formula">dV/dc|_{c=0} = −λ*</div>
+        <div class="card-body">
+          The Lagrange multiplier λ* is the <strong>shadow price</strong>: it tells you how much the optimal value changes per unit perturbation of the constraint.<br><br>
+          Intuition: λ* is the "cost" of enforcing the constraint. If the constraint h(x) = 0 is relaxed to h(x) = ε, the objective improves by approximately λ*ε.
+        </div>
+        <div class="formula teal">V(c) ≈ V(0) − λ* · c  for small c</div>
+        <div class="pills">
+          <span class="pill purple">shadow price</span>
+          <span class="pill teal">dual variable</span>
+          <span class="pill amber">economic interpretation</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card amber">
+        <div class="card-label">// interactive sensitivity</div>
+        <div class="card-title">Shadow Price Visualizer</div>
+        <canvas id="sens-canvas" height="300" style="height:300px"></canvas>
+        <div class="card-body" style="font-size:11px;margin-top:10px">
+          min f(x) = x² + 2x &nbsp;s.t.&nbsp; x = c<br>
+          Optimal: x*(c) = c, &nbsp;V(c) = c²+2c<br>
+          λ* = dV/dc = 2c+2
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Constraint c = <span id="sens-c-val">0.0</span></span>
+          <input type="range" id="sens-c" min="-25" max="25" value="0">
+        </div>
+        <div id="sens-info" style="font-family:var(--f-mono);font-size:10px;color:var(--text-muted);margin-top:8px;line-height:1.7"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card teal" style="margin-bottom:20px">
+    <div class="card-label">// geometric interpretation</div>
+    <div class="card-title">What λ* Means Geometrically</div>
+    <div class="two-col">
+      <div class="card-body">
+        At the optimum x*, the gradient of f and the gradient of h are <strong>parallel</strong>:<br><br>
+        ∇f(x*) = −λ* ∇h(x*)<br><br>
+        This means the level set of f is <strong>tangent to the constraint surface</strong> h(x) = 0 at x*. Any movement along the constraint does not decrease f (to first order) — x* is locally optimal on the constraint.
+      </div>
+      <div>
+        <canvas id="geom-canvas" height="240" style="height:240px"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-box">
+    <div class="dl-box-title">// deep learning connections</div>
+    <div class="dl-box-body">
+      <strong>Dual variables in resource allocation:</strong> In multi-task learning, if you constrain the total compute budget (e.g. total FLOPs ≤ B), the Lagrange multiplier λ* gives the marginal value of increasing the budget — how much loss reduction per extra FLOP. 
+      <strong>Learning rate as shadow price:</strong> In proximal methods, the regularization weight λ is exactly the dual variable for a norm constraint. Tuning λ in ‖w‖₁ ≤ R is equivalent to sensitivity analysis on R.
+      <strong>Primal-dual methods</strong> (e.g. in constrained RL) explicitly maintain and update λ alongside model parameters, using gradient ascent on λ (increase the "price" when constraints are violated).
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 5 — DEEP LEARNING
+══════════════════════════════════════════ -->
+<div class="section" id="sec-deeplearning">
+  <div class="card-label" style="margin-bottom:16px;font-family:var(--f-mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted)">// lecture 16 concepts mapped to modern deep learning</div>
+
+  <div class="three-col" style="margin-bottom:20px">
+    <div class="card sky">
+      <div class="card-label">// projection theorem</div>
+      <div class="card-title" style="font-size:1rem">Weight Constraints</div>
+      <div class="card-body">
+        <strong>Spectral normalization (Miyato 2018):</strong> Projects weight matrices onto the set {W : σ_max(W) ≤ 1}. Used in GANs to enforce Lipschitz discriminator.
+      </div>
+      <div class="formula" style="color:var(--sky);font-size:11px">W̃ = W / σ_max(W)<br>= Π_{‖·‖_op ≤ 1}(W)</div>
+      <div class="card-body">
+        Non-expansiveness of projection ⟹ discriminator is 1-Lipschitz ⟹ Wasserstein distance is well-defined.
+      </div>
+    </div>
+    <div class="card purple">
+      <div class="card-label">// gradient projection</div>
+      <div class="card-title" style="font-size:1rem">Projected SGD</div>
+      <div class="card-body">
+        <strong>Federated learning:</strong> Each client clips its update: Δ = Π_{‖·‖≤C}(∇f). Guarantees bounded updates and differential privacy.
+      </div>
+      <div class="formula" style="font-size:11px">w_{t+1} = Π_C(w_t − η·g_t)<br>g_t = clipped gradient</div>
+      <div class="card-body">
+        <strong>DP-SGD (Abadi 2016):</strong> Projects gradient to norm-C ball before adding Gaussian noise. Projection is critical — unbounded gradients + noise = divergence.
+      </div>
+    </div>
+    <div class="card teal">
+      <div class="card-label">// lagrange multipliers</div>
+      <div class="card-title" style="font-size:1rem">Constrained Learning</div>
+      <div class="card-body">
+        <strong>Fairness-constrained training:</strong> minimize L(θ) s.t. |Δ_DP(θ)| ≤ ε. Lagrangian: L(θ) + λ·(Δ_DP(θ)−ε).
+      </div>
+      <div class="formula teal" style="font-size:11px">Primal: min_θ  L(θ) + λ·g(θ)<br>Dual:   max_λ≥0 min_θ L(θ,λ)</div>
+      <div class="card-body">
+        λ is updated by gradient ascent: λ ← λ + α·g(θ). The sensitivity theorem tells us λ* = dV/dε — how much loss increases per unit tightening of the fairness constraint.
+      </div>
+    </div>
+  </div>
+
+  <div class="three-col" style="margin-bottom:20px">
+    <div class="card amber">
+      <div class="card-label">// equality constraints</div>
+      <div class="card-title" style="font-size:1rem">Normalization Layers</div>
+      <div class="card-body">
+        <strong>Layer Normalization</strong> implicitly solves: find ŷ minimizing ‖ŷ−y‖² s.t. mean(ŷ)=0, var(ŷ)=1. The Lagrange multipliers correspond to γ, β (learnable scale/shift).
+      </div>
+      <div class="formula amber" style="font-size:11px">ŷ = (y − μ) / σ  (projection)<br>output = γ·ŷ + β  (λ* absorbed)</div>
+    </div>
+    <div class="card rose">
+      <div class="card-label">// sensitivity theorem</div>
+      <div class="card-title" style="font-size:1rem">Regularization Duality</div>
+      <div class="card-body">
+        L1 regularization (min L(θ) + λ‖θ‖₁) is equivalent to constrained problem (min L(θ) s.t. ‖θ‖₁ ≤ R). The sensitivity theorem: dV/dR = −λ*. Tuning λ = tuning the budget R.
+      </div>
+      <div class="formula" style="color:var(--rose);font-size:11px">λ* = − dV*/dR<br>"cost" of tightening the L1 ball</div>
+    </div>
+    <div class="card green">
+      <div class="card-label">// constrained RL</div>
+      <div class="card-title" style="font-size:1rem">Safe Reinforcement Learning</div>
+      <div class="card-body">
+        <strong>CPO / Lagrangian RL:</strong> maximize reward s.t. cost ≤ d. Primal-dual: update policy via PPO, update λ via gradient ascent on constraint violation.
+      </div>
+      <div class="formula green" style="font-size:11px">L(π, λ) = J_r(π) − λ(J_c(π) − d)<br>λ_{t+1} = max(0, λ_t + α(J_c−d))</div>
+      <div class="card-body">
+        λ* is the "safety price" — how much reward must be sacrificed per unit reduction in allowed cost. Exactly the sensitivity theorem.
+      </div>
+    </div>
+  </div>
+
+  <div class="card purple" style="margin-bottom:20px">
+    <div class="card-label">// full picture — lecture 16 in deep learning</div>
+    <div class="card-title">The Constrained Optimization Landscape in Modern ML</div>
+    <canvas id="dl-canvas" height="220" style="height:220px"></canvas>
+  </div>
+
+  <div class="card teal">
+    <div class="card-label">// optimality conditions &amp; kkt</div>
+    <div class="card-title">From Lagrange to KKT: The Generalization</div>
+    <div class="two-col">
+      <div class="card-body">
+        The Lagrange multiplier theorem handles <strong>equality</strong> constraints h(x)=0. KKT conditions generalize to <strong>inequality</strong> constraints g(x) ≤ 0:
+        <div class="formula teal" style="margin-top:8px">
+          Stationarity: ∇f + Σ λᵢ∇hᵢ + Σ μⱼ∇gⱼ = 0<br>
+          Primal feas.: h(x)=0, g(x)≤0<br>
+          Dual feas.:   μⱼ ≥ 0<br>
+          Comp. slack:  μⱼ·gⱼ(x) = 0
+        </div>
+        Complementary slackness: μⱼ > 0 only if gⱼ(x*) = 0 (constraint is active). Otherwise μⱼ = 0 (constraint is slack, doesn't affect the solution).
+      </div>
+      <div class="card-body">
+        <strong>In deep learning:</strong> KKT conditions appear everywhere constraints are implicit. The Adam optimizer can be viewed as approximately solving a KKT system where the constraint is ‖Δw‖ ≤ η per step. Proximal operators solve the KKT of composite objectives.<br><br>
+        <strong>First-order feasible directions</strong> from the lecture correspond to the <strong>tangent space</strong> of the constraint manifold — this is exactly the space in which gradient updates are allowed in constrained fine-tuning (e.g. Riemannian optimization for orthogonal weight matrices in transformers).
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════
+const DPR = window.devicePixelRatio || 1;
+
+function setupCanvas(canvas) {
+  if (!canvas.dataset.lh) canvas.dataset.lh = canvas.getAttribute('height') || '300';
+  const H = parseInt(canvas.dataset.lh);
+  const W = canvas.parentElement.getBoundingClientRect().width || canvas.parentElement.offsetWidth;
+  canvas.width  = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
+function w2c(x,y,W,H,xR,yR,pad=30) {
+  return [
+    (x-xR[0])/(xR[1]-xR[0])*(W-2*pad)+pad,
+    H-pad-(y-yR[0])/(yR[1]-yR[0])*(H-2*pad)
+  ];
+}
+
+function dot(ctx,x,y,r,color,stroke) {
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+  ctx.fillStyle=color; ctx.fill();
+}
+
+function line(ctx,x0,y0,x1,y1,color,lw=1.5,dash=[]) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); ctx.restore();
+}
+
+function txt(ctx,s,x,y,color,size=10,align='left') {
+  ctx.save(); ctx.fillStyle=color; ctx.font=`${size}px 'DM Mono',monospace`;
+  ctx.textAlign=align; ctx.fillText(s,x,y); ctx.restore();
+}
+
+const COLORS = {
+  purple:'rgba(124,109,250,', teal:'rgba(45,212,191,', amber:'rgba(245,158,11,',
+  rose:'rgba(244,63,94,',     green:'rgba(74,222,128,', sky:'rgba(56,189,248,',
+  white:'rgba(255,255,255,',  muted:'rgba(90,85,120,'
+};
+const C = (name,a) => COLORS[name]+a+')';
+
+// ══════════════════════════════════════════════════════════
+// PROJECTION CANVAS
+// ══════════════════════════════════════════════════════════
+const projections = {
+  ball: (x,y) => {
+    const r=1, n=Math.sqrt(x*x+y*y);
+    if(n<=r) return [x,y];
+    return [x/n*r, y/n*r];
+  },
+  box: (x,y) => [Math.max(-1,Math.min(1,x)), Math.max(-1,Math.min(1,y))],
+  halfspace: (x,y) => {
+    // x1 + x2 <= 1
+    const v = x+y-1;
+    if(v<=0) return [x,y];
+    return [x-v/2, y-v/2];
+  },
+  simplex: (x,y) => {
+    // project onto {x1+x2=1, x1>=0, x2>=0}
+    let u=[x,y].sort((a,b)=>b-a);
+    let cssv=0, rho=0;
+    for(let i=0;i<2;i++){cssv+=u[i];if(u[i]-(cssv-1)/(i+1)>0)rho=i+1;}
+    const theta=(cssv-1)/rho;
+    return [Math.max(0,x-theta), Math.max(0,y-theta)];
+  }
+};
+
+function drawProjCanvas() {
+  const canvas=document.getElementById('proj-canvas');
+  const {ctx,W,H}=setupCanvas(canvas);
+  const x1=parseInt(document.getElementById('px1').value)/10;
+  const x2=parseInt(document.getElementById('px2').value)/10;
+  const shape=document.getElementById('proj-shape').value;
+  const xR=[-3,3], yR=[-3,3], pad=30;
+
+  // BG
+  ctx.fillStyle='rgba(4,4,14,0.7)'; ctx.fillRect(0,0,W,H);
+
+  // Grid lines
+  ctx.save(); ctx.strokeStyle='rgba(120,100,255,0.1)'; ctx.lineWidth=1; ctx.setLineDash([3,5]);
+  for(let v=-3;v<=3;v++) {
+    const [px]=w2c(v,0,W,H,xR,yR,pad); const [,ay]=w2c(0,yR[0],W,H,xR,yR,pad); const [,by]=w2c(0,yR[1],W,H,xR,yR,pad);
+    ctx.beginPath(); ctx.moveTo(px,ay); ctx.lineTo(px,by); ctx.stroke();
+    const [,py]=w2c(0,v,W,H,xR,yR,pad); const [ax]=w2c(xR[0],0,W,H,xR,yR,pad); const [bx]=w2c(xR[1],0,W,H,xR,yR,pad);
+    ctx.beginPath(); ctx.moveTo(ax,py); ctx.lineTo(bx,py); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+
+  // Draw constraint set
+  ctx.save();
+  if(shape==='ball') {
+    const [cx,cy]=w2c(0,0,W,H,xR,yR,pad);
+    const [ex]=w2c(1,0,W,H,xR,yR,pad);
+    const rad=ex-cx;
+    ctx.beginPath(); ctx.arc(cx,cy,rad,0,Math.PI*2);
+    ctx.fillStyle=C('teal',0.07); ctx.fill();
+    ctx.strokeStyle=C('teal',0.7); ctx.lineWidth=2; ctx.stroke();
+  } else if(shape==='box') {
+    const [x0,y0]=w2c(-1,1,W,H,xR,yR,pad); const [x1_,y1_]=w2c(1,-1,W,H,xR,yR,pad);
+    ctx.fillStyle=C('teal',0.07); ctx.fillRect(x0,y0,x1_-x0,y1_-y0);
+    ctx.strokeStyle=C('teal',0.7); ctx.lineWidth=2; ctx.strokeRect(x0,y0,x1_-x0,y1_-y0);
+  } else if(shape==='halfspace') {
+    const pts=[[-3,-3],[-3,4],[4,-3]]; // region x+y<=1
+    ctx.beginPath();
+    pts.forEach(([px,py],i) => { const [cx_,cy_]=w2c(px,py,W,H,xR,yR,pad); i===0?ctx.moveTo(cx_,cy_):ctx.lineTo(cx_,cy_); });
+    ctx.closePath(); ctx.fillStyle=C('teal',0.07); ctx.fill();
+    const [lx0,ly0]=w2c(-2,3,W,H,xR,yR,pad); const [lx1,ly1]=w2c(3,-2,W,H,xR,yR,pad);
+    ctx.strokeStyle=C('teal',0.7); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(lx0,ly0); ctx.lineTo(lx1,ly1); ctx.stroke();
+    txt(ctx,'x₁+x₂≤1',lx1-60,ly1-8,C('teal',0.7));
+  } else if(shape==='simplex') {
+    const [sx0,sy0]=w2c(0,0,W,H,xR,yR,pad); const [sx1,sy1]=w2c(1,0,W,H,xR,yR,pad); const [sx2,sy2]=w2c(0,1,W,H,xR,yR,pad);
+    ctx.beginPath(); ctx.moveTo(sx0,sy0); ctx.lineTo(sx1,sy1); ctx.lineTo(sx2,sy2); ctx.closePath();
+    ctx.fillStyle=C('teal',0.1); ctx.fill();
+    ctx.strokeStyle=C('teal',0.7); ctx.lineWidth=2; ctx.stroke();
+  }
+  ctx.restore();
+
+  // Projection
+  const [px_,py_]=projections[shape](x1,x2);
+  const [cpx,cpy]=w2c(px_,py_,W,H,xR,yR,pad);
+  const [cpx2,cpy2]=w2c(x1,x2,W,H,xR,yR,pad);
+
+  // Dashed line from x to Π(x)
+  line(ctx,cpx2,cpy2,cpx,cpy,C('white',0.4),1.5,[4,4]);
+
+  // Right angle marker at projection (simplified)
+  const dx=(cpx2-cpx), dy=(cpy2-cpy), nd=Math.sqrt(dx*dx+dy*dy)||1;
+  const nx=-dy/nd*10, ny=dx/nd*10;
+
+  // Draw x point
+  dot(ctx,cpx2,cpy2,6,C('purple',1),null);
+  txt(ctx,'x',cpx2+8,cpy2-4,C('purple',0.9),11);
+
+  // Draw Π(x) point
+  dot(ctx,cpx,cpy,7,C('teal',1),C('white',0.5));
+  txt(ctx,'Π_C(x)',cpx+8,cpy-6,C('teal',0.9),10);
+
+  // Show optimality condition angle
+  if(Math.abs(dx)>2||Math.abs(dy)>2) {
+    const angdeg=Math.atan2(dy,dx)*180/Math.PI;
+    txt(ctx,'⟨x−Π(x), y−Π(x)⟩≤0',W/2,H-12,C('white',0.3),9,'center');
+  }
+
+  // Info
+  const dist=Math.sqrt((x1-px_)**2+(x2-py_)**2).toFixed(3);
+  document.getElementById('proj-info').innerHTML=
+    `x = (${x1.toFixed(1)}, ${x2.toFixed(1)})  ·  Π_C(x) = (${px_.toFixed(2)}, ${py_.toFixed(2)})<br>‖x − Π_C(x)‖ = ${dist}`;
+}
+
+document.getElementById('px1').addEventListener('input',e=>{document.getElementById('px1-val').textContent=(e.target.value/10).toFixed(1);drawProjCanvas()});
+document.getElementById('px2').addEventListener('input',e=>{document.getElementById('px2-val').textContent=(e.target.value/10).toFixed(1);drawProjCanvas()});
+document.getElementById('proj-shape').addEventListener('change',drawProjCanvas);
+
+// ══════════════════════════════════════════════════════════
+// GRADIENT PROJECTION
+// ══════════════════════════════════════════════════════════
+let gpPath=[], gpX=[-1.8,1.8], gpRunning=false, gpTimer=null;
+
+function getGpEta(){return parseInt(document.getElementById('gp-eta').value)/100;}
+function getGpShape(){return document.getElementById('gp-shape').value;}
+
+// objective: f(x) = (x1-0.8)^2 + 2*(x2+0.3)^2 + 0.5*x1*x2
+const gpF  = (x1,x2) => (x1-0.8)**2 + 2*(x2+0.3)**2 + 0.3*x1*x2;
+const gpG1 = (x1,x2) => 2*(x1-0.8) + 0.3*x2;
+const gpG2 = (x1,x2) => 4*(x2+0.3) + 0.3*x1;
+
+function gpProject(x1,x2,shape) {
+  if(shape==='ball') {
+    const r=1.2, n=Math.sqrt(x1*x1+x2*x2);
+    if(n<=r) return [x1,x2];
+    return [x1/n*r,x2/n*r];
+  } else if(shape==='box') {
+    return [Math.max(-1.5,Math.min(1.5,x1)),Math.max(-1.5,Math.min(1.5,x2))];
+  } else {
+    if(x1+x2<=1.2) return [x1,x2];
+    const v=(x1+x2-1.2)/2; return [x1-v,x2-v];
+  }
+}
+
+function resetGP() {
+  clearInterval(gpTimer); gpRunning=false;
+  gpX=[-1.8,1.8]; gpPath=[[...gpX]];
+  drawGPCanvas();
+}
+
+function stepGP() {
+  const eta=getGpEta(), shape=getGpShape();
+  const g1=gpG1(gpX[0],gpX[1]), g2=gpG2(gpX[0],gpX[1]);
+  const [nx,ny]=gpProject(gpX[0]-eta*g1, gpX[1]-eta*g2, shape);
+  gpX=[nx,ny]; gpPath.push([...gpX]);
+  drawGPCanvas();
+}
+
+function runGP() {
+  if(gpRunning){clearInterval(gpTimer);gpRunning=false;return;}
+  gpRunning=true;
+  gpTimer=setInterval(()=>{stepGP();if(gpPath.length>60){clearInterval(gpTimer);gpRunning=false;}},120);
+}
+
+function drawGPCanvas() {
+  const canvas=document.getElementById('gp-canvas');
+  const {ctx,W,H}=setupCanvas(canvas);
+  const xR=[-2.5,2.5],yR=[-2.5,2.5],pad=28;
+
+  ctx.fillStyle='rgba(4,4,14,0.7)'; ctx.fillRect(0,0,W,H);
+
+  // Contours of objective
+  const levels=[0.2,0.5,1,2,3.5,5.5];
+  levels.forEach((lv,i) => {
+    const alpha=0.08+i*0.04;
+    ctx.beginPath();
+    let first=true;
+    for(let th=0;th<=360;th+=2) {
+      // approximate ellipse search
+      for(let r=0.01;r<5;r+=0.05) {
+        const x1=r*Math.cos(th*Math.PI/180), x2=r*Math.sin(th*Math.PI/180);
+        if(Math.abs(gpF(x1,x2)-lv)<0.1) {
+          const [px,py]=w2c(x1,x2,W,H,xR,yR,pad);
+          first?ctx.moveTo(px,py):ctx.lineTo(px,py); first=false; break;
+        }
+      }
+    }
+    ctx.closePath(); ctx.strokeStyle=`rgba(124,109,250,${alpha*3})`; ctx.lineWidth=1; ctx.stroke();
+  });
+
+  // Constraint set
+  const shape=getGpShape();
+  ctx.save();
+  if(shape==='ball'){
+    const [cx,cy]=w2c(0,0,W,H,xR,yR,pad); const [ex]=w2c(1.2,0,W,H,xR,yR,pad);
+    ctx.beginPath(); ctx.arc(cx,cy,ex-cx,0,Math.PI*2);
+    ctx.fillStyle=C('teal',0.07); ctx.fill(); ctx.strokeStyle=C('teal',0.5); ctx.lineWidth=1.5; ctx.stroke();
+  } else if(shape==='box'){
+    const [x0,y0]=w2c(-1.5,1.5,W,H,xR,yR,pad); const [x1,y1]=w2c(1.5,-1.5,W,H,xR,yR,pad);
+    ctx.fillStyle=C('teal',0.07); ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    ctx.strokeStyle=C('teal',0.5); ctx.lineWidth=1.5; ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+  } else {
+    const [lx0,ly0]=w2c(-1.3,2.5,W,H,xR,yR,pad); const [lx1,ly1]=w2c(2.5,-1.3,W,H,xR,yR,pad);
+    ctx.strokeStyle=C('teal',0.5); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(lx0,ly0); ctx.lineTo(lx1,ly1); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Unconstrained minimum
+  const [ucx,ucy]=w2c(0.8,-0.3,W,H,xR,yR,pad);
+  dot(ctx,ucx,ucy,5,C('amber',0.5)); txt(ctx,'f*',ucx+6,ucy-4,C('amber',0.5),9);
+
+  // Path
+  if(gpPath.length>1) {
+    ctx.beginPath();
+    gpPath.forEach(([px_,py_],i)=>{
+      const [cx,cy]=w2c(px_,py_,W,H,xR,yR,pad);
+      i===0?ctx.moveTo(cx,cy):ctx.lineTo(cx,cy);
+    });
+    ctx.strokeStyle=C('purple',0.8); ctx.lineWidth=2; ctx.stroke();
+
+    // Draw each projection step
+    for(let i=0;i<gpPath.length-1;i++) {
+      const [px_,py_]=gpPath[i];
+      const eta=getGpEta();
+      const g1=gpG1(px_,py_), g2=gpG2(px_,py_);
+      const ux=px_-eta*g1, uy=py_-eta*g2;
+      const [uc1,uc2]=w2c(ux,uy,W,H,xR,yR,pad);
+      const [pc1,pc2]=w2c(px_,py_,W,H,xR,yR,pad);
+      line(ctx,pc1,pc2,uc1,uc2,C('amber',0.25),1,[3,4]);
+    }
+  }
+
+  // Current point
+  const [cpx,cpy]=w2c(gpX[0],gpX[1],W,H,xR,yR,pad);
+  dot(ctx,cpx,cpy,6,C('purple',1),C('white',0.5));
+
+  // Start point
+  if(gpPath.length>0){
+    const [spx,spy]=w2c(gpPath[0][0],gpPath[0][1],W,H,xR,yR,pad);
+    dot(ctx,spx,spy,4,C('white',0.4)); txt(ctx,'x₀',spx+5,spy-4,C('white',0.4),9);
+  }
+
+  const k=gpPath.length-1;
+  document.getElementById('gp-info').innerHTML=
+    `k=${k}  ·  x_k=(${gpX[0].toFixed(3)}, ${gpX[1].toFixed(3)})  ·  f(x_k)=${gpF(gpX[0],gpX[1]).toFixed(4)}<br>‖∇f‖=${Math.sqrt(gpG1(gpX[0],gpX[1])**2+gpG2(gpX[0],gpX[1])**2).toFixed(4)}`;
+}
+
+document.getElementById('gp-eta').addEventListener('input',e=>{document.getElementById('gp-eta-val').textContent=(e.target.value/100).toFixed(2);drawGPCanvas()});
+document.getElementById('gp-shape').addEventListener('change',drawGPCanvas);
+
+// ══════════════════════════════════════════════════════════
+// LAGRANGE CANVAS
+// ══════════════════════════════════════════════════════════
+function drawLagCanvas() {
+  const canvas=document.getElementById('lag-canvas');
+  const {ctx,W,H}=setupCanvas(canvas);
+  const a=parseInt(document.getElementById('lag-a').value)/10;
+  const b=parseInt(document.getElementById('lag-b').value)/10;
+  const r=parseInt(document.getElementById('lag-r').value)/10;
+  const xR=[-3.5,3.5], yR=[-3.5,3.5], pad=30;
+
+  ctx.fillStyle='rgba(4,4,14,0.7)'; ctx.fillRect(0,0,W,H);
+
+  // Objective contours
+  const maxDist=Math.sqrt((3.5-a)**2+(3.5-b)**2);
+  [0.3,0.8,1.5,2.5,4,6].forEach((lv) => {
+    const rad=Math.sqrt(lv);
+    const [cx,cy]=w2c(a,b,W,H,xR,yR,pad);
+    const [ex]=w2c(a+rad,b,W,H,xR,yR,pad);
+    const px_rad=ex-cx;
+    ctx.beginPath(); ctx.arc(cx,cy,px_rad,0,Math.PI*2);
+    ctx.strokeStyle=C('purple',0.15+lv*0.04); ctx.lineWidth=1; ctx.stroke();
+  });
+
+  // Constraint circle
+  const [cx,cy]=w2c(0,0,W,H,xR,yR,pad);
+  const [ex]=w2c(r,0,W,H,xR,yR,pad);
+  ctx.beginPath(); ctx.arc(cx,cy,ex-cx,0,Math.PI*2);
+  ctx.fillStyle=C('amber',0.06); ctx.fill();
+  ctx.strokeStyle=C('amber',0.7); ctx.lineWidth=2; ctx.stroke();
+
+  // Optimal point on circle (closest point on circle to (a,b))
+  const dist=Math.sqrt(a*a+b*b);
+  let ox,oy;
+  if(dist<0.001){ox=r;oy=0;}
+  else{ox=a/dist*r;oy=b/dist*r;}
+
+  const [opx,opy]=w2c(ox,oy,W,H,xR,yR,pad);
+  const [apx,apy]=w2c(a,b,W,H,xR,yR,pad);
+
+  // gradient of f at x* (points from x* to (a,b))
+  const gfx=2*(ox-a), gfy=2*(oy-b);
+  const gfn=Math.sqrt(gfx**2+gfy**2)||1;
+  const gfScale=40;
+  line(ctx,opx,opy,opx-gfx/gfn*gfScale,opy+gfy/gfn*gfScale,C('rose',0.8),2);
+  txt(ctx,'∇f',opx-gfx/gfn*gfScale-16,opy+gfy/gfn*gfScale+4,C('rose',0.8),10);
+
+  // gradient of h at x* (radial direction = normal to circle)
+  const ghx=2*ox, ghy=2*oy;
+  const ghn=Math.sqrt(ghx**2+ghy**2)||1;
+  const ghScale=40;
+  line(ctx,opx,opy,opx+ghx/ghn*ghScale,opy-ghy/ghn*ghScale,C('teal',0.8),2);
+  txt(ctx,'∇h',opx+ghx/ghn*ghScale+4,opy-ghy/ghn*ghScale-4,C('teal',0.8),10);
+
+  // Target point
+  dot(ctx,apx,apy,5,C('purple',0.8));
+  txt(ctx,'(a,b)',apx+6,apy-4,C('purple',0.7),9);
+
+  // Optimal point
+  dot(ctx,opx,opy,7,C('amber',1),C('white',0.6));
+  txt(ctx,'x*',opx+7,opy-6,C('amber',0.9),11);
+
+  // lambda
+  const lam = -(gfx*ghx+gfy*ghy)/(ghx**2+ghy**2)*1;
+  // Check parallelism
+  const cross=Math.abs(gfx*ghy-gfy*ghx)/(gfn*(Math.sqrt(ghx**2+ghy**2))||1);
+
+  document.getElementById('lag-info').innerHTML=
+    `x* = (${ox.toFixed(3)}, ${oy.toFixed(3)})  ·  f(x*) = ${((ox-a)**2+(oy-b)**2).toFixed(3)}<br>λ* ≈ ${lam.toFixed(3)}  ·  ∇f = λ*·∇h: residual = ${cross.toFixed(3)}<br>∇f ∥ ∇h at optimum (parallel ⟺ optimal)`;
+}
+
+document.getElementById('lag-a').addEventListener('input',e=>{document.getElementById('lag-a-val').textContent=(e.target.value/10).toFixed(1);drawLagCanvas()});
+document.getElementById('lag-b').addEventListener('input',e=>{document.getElementById('lag-b-val').textContent=(e.target.value/10).toFixed(1);drawLagCanvas()});
+document.getElementById('lag-r').addEventListener('input',e=>{document.getElementById('lag-r-val').textContent=(e.target.value/10).toFixed(1);drawLagCanvas()});
+
+// ══════════════════════════════════════════════════════════
+// SENSITIVITY CANVAS
+// ══════════════════════════════════════════════════════════
+function drawSensCanvas() {
+  const canvas=document.getElementById('sens-canvas');
+  const {ctx,W,H}=setupCanvas(canvas);
+  const c=parseInt(document.getElementById('sens-c').value)/10;
+  const xR=[-3,3], yR=[-2,8], pad=32;
+
+  ctx.fillStyle='rgba(4,4,14,0.7)'; ctx.fillRect(0,0,W,H);
+
+  // Draw V(c) = c^2 + 2c
+  ctx.beginPath();
+  let first=true;
+  for(let ci=-3;ci<=3;ci+=0.02) {
+    const v=ci*ci+2*ci;
+    const [px,py]=w2c(ci,v,W,H,xR,yR,pad);
+    if(py<0||py>H) { first=true; continue; }
+    first?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    first=false;
+  }
+  ctx.strokeStyle=C('amber',0.85); ctx.lineWidth=2.5; ctx.stroke();
+
+  // Global minimum (unconstrained) at c=-1
+  const [mx,my]=w2c(-1,-1,W,H,xR,yR,pad);
+  dot(ctx,mx,my,5,C('green',0.8)); txt(ctx,'V*=-1 (c=-1)',mx+7,my-4,C('green',0.7),9);
+
+  // Current point on V(c)
+  const vc=c*c+2*c;
+  const [cpx,cpy]=w2c(c,vc,W,H,xR,yR,pad);
+  dot(ctx,cpx,cpy,7,C('purple',1),C('white',0.5));
+
+  // Tangent line (slope = λ* = dV/dc = 2c+2)
+  const lam=2*c+2;
+  const x0=c-1, x1=c+1;
+  const [tx0,ty0]=w2c(x0,vc+lam*(x0-c),W,H,xR,yR,pad);
+  const [tx1,ty1]=w2c(x1,vc+lam*(x1-c),W,H,xR,yR,pad);
+  line(ctx,tx0,ty0,tx1,ty1,C('rose',0.7),1.5,[4,4]);
+
+  // Axes
+  const [ax0]=w2c(xR[0],0,W,H,xR,yR,pad); const [ax1]=w2c(xR[1],0,W,H,xR,yR,pad);
+  const [,ay0]=w2c(0,yR[0],W,H,xR,yR,pad); const [,ay1]=w2c(0,yR[1],W,H,xR,yR,pad);
+  line(ctx,ax0,w2c(0,0,W,H,xR,yR,pad)[1],ax1,w2c(0,0,W,H,xR,yR,pad)[1],C('white',0.2),1);
+  line(ctx,w2c(0,0,W,H,xR,yR,pad)[0],ay0,w2c(0,0,W,H,xR,yR,pad)[0],ay1,C('white',0.2),1);
+
+  txt(ctx,'V(c)=c²+2c',20,20,C('amber',0.6),10);
+  txt(ctx,'tangent slope = λ*',20,35,C('rose',0.6),10);
+
+  document.getElementById('sens-info').innerHTML=
+    `c = ${c.toFixed(1)}  ·  V(c) = ${vc.toFixed(3)}  ·  λ* = dV/dc = ${lam.toFixed(2)}<br>
+    Relaxing h(x)=c by Δc≈0.1 changes V by ≈ ${(lam*0.1).toFixed(3)}<br>
+    λ*>0: constraint is "binding" and costly.  λ*=0: slack constraint.`;
+}
+
+document.getElementById('sens-c').addEventListener('input',e=>{document.getElementById('sens-c-val').textContent=(e.target.value/10).toFixed(1);drawSensCanvas()});
+
+// ══════════════════════════════════════════════════════════
+// GEOMETRY CANVAS (tangency)
+// ══════════════════════════════════════════════════════════
+function drawGeomCanvas() {
+  const canvas=document.getElementById('geom-canvas');
+  const {ctx,W,H}=setupCanvas(canvas);
+  const pad=20;
+  ctx.fillStyle='rgba(4,4,14,0.7)'; ctx.fillRect(0,0,W,H);
+
+  const cx=W/2, cy=H/2;
+  const R=70;
+
+  // Constraint circle
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.fillStyle=C('amber',0.06); ctx.fill();
+  ctx.strokeStyle=C('amber',0.6); ctx.lineWidth=1.5; ctx.stroke();
+  txt(ctx,'h(x)=0',cx+R+4,cy,C('amber',0.5),9);
+
+  // Objective contours (ellipses centered at (a,b) = upper right)
+  const a=cx+80, b=cy-60;
+  [30,55,80,110].forEach(r => {
+    ctx.beginPath(); ctx.arc(a,b,r,0,Math.PI*2);
+    ctx.strokeStyle=C('purple',0.2); ctx.lineWidth=1; ctx.stroke();
+  });
+
+  // Optimal x* on circle: closest to (a,b)
+  const dx=a-cx, dy=b-cy, dn=Math.sqrt(dx*dx+dy*dy);
+  const ox=cx+dx/dn*R, oy=cy+dy/dn*R;
+
+  dot(ctx,ox,oy,6,C('amber',1),C('white',0.5));
+  txt(ctx,'x*',ox+7,oy-5,C('amber',0.9),10);
+
+  // ∇f at x* (towards unconstrained min)
+  const gfx=(ox-a)*0.5, gfy=(oy-b)*0.5;
+  line(ctx,ox,oy,ox-gfx,oy-gfy,C('rose',0.9),2);
+  txt(ctx,'∇f',ox-gfx-20,oy-gfy,C('rose',0.8),9);
+
+  // ∇h at x* (radial, outward)
+  const ghx=(ox-cx)/R, ghy=(oy-cy)/R;
+  line(ctx,ox,oy,ox+ghx*40,oy+ghy*40,C('teal',0.9),2);
+  txt(ctx,'∇h=λ∇f',ox+ghx*40+4,oy+ghy*40+4,C('teal',0.8),9);
+
+  // Tangent line at x*
+  const tx=-ghy, ty=ghx;
+  line(ctx,ox-tx*50,oy-ty*50,ox+tx*50,oy+ty*50,C('white',0.3),1.5,[3,5]);
+  txt(ctx,'tangent',ox-tx*50-36,oy-ty*50,C('white',0.3),8);
+
+  txt(ctx,'∇f ∥ ∇h at optimum',cx,H-10,C('white',0.3),8,'center');
+}
+
+// ══════════════════════════════════════════════════════════
+// DL OVERVIEW CANVAS
+// ══════════════════════════════════════════════════════════
+function drawDLCanvas() {
+  const canvas=document.getElementById('dl-canvas');
+  const {ctx,W,H}=setupCanvas(canvas);
+  ctx.fillStyle='rgba(4,4,14,0.5)'; ctx.fillRect(0,0,W,H);
+
+  const nodes = [
+    {x:0.08, y:0.5, label:'Projection\nTheorem',  color:C('purple',1),  sub:'Existence\nUniqueness\nNon-expansive'},
+    {x:0.26, y:0.5, label:'Gradient\nProjection', color:C('teal',1),    sub:'Proj-GD\nConstrained\nIterates'},
+    {x:0.44, y:0.5, label:'Lagrange\nMultipliers',color:C('amber',1),   sub:'KKT\nDual Vars\nShadow Price'},
+    {x:0.62, y:0.5, label:'Sensitivity\nTheorem', color:C('rose',1),    sub:'dV/dε\nDual Var\nInterpretation'},
+    {x:0.80, y:0.5, label:'KKT\nConditions',      color:C('green',1),   sub:'Inequality\nConstr.\nGeneralization'},
+  ];
+  const apps = [
+    {x:0.08, y:0.12, label:'Spectral Norm\n(WGAN)',        color:C('sky',0.8)},
+    {x:0.26, y:0.12, label:'DP-SGD\nFederated',            color:C('sky',0.8)},
+    {x:0.44, y:0.12, label:'Constrained RL\nFairness',     color:C('sky',0.8)},
+    {x:0.62, y:0.12, label:'Reg. Duality\nL1/L2',          color:C('sky',0.8)},
+    {x:0.80, y:0.12, label:'Adam / Prox\nOperators',       color:C('sky',0.8)},
+  ];
+
+  // Arrows between nodes
+  for(let i=0;i<nodes.length-1;i++) {
+    const n1=nodes[i], n2=nodes[i+1];
+    line(ctx,n1.x*W+50,n1.y*H,n2.x*W-50,n2.y*H,C('white',0.15),1.5);
+  }
+
+  // Draw nodes
+  nodes.forEach(n => {
+    const nx=n.x*W, ny=n.y*H;
+    ctx.beginPath(); ctx.roundRect(nx-48,ny-28,96,56,4);
+    ctx.fillStyle='rgba(10,10,20,0.8)'; ctx.fill();
+    ctx.strokeStyle=n.color; ctx.lineWidth=1.5; ctx.stroke();
+    const lines=n.label.split('\n');
+    lines.forEach((l,i)=>txt(ctx,l,nx,ny-8+i*14,n.color,10,'center'));
+
+    // Sub lines below
+    const subs=n.sub.split('\n');
+    subs.forEach((s,i)=>txt(ctx,s,nx,ny+38+i*12,C('white',0.3),8,'center'));
+
+    // Arrow to app
+    const ax=apps[nodes.indexOf(n)].x*W;
+    const ay=apps[nodes.indexOf(n)].y*H;
+    line(ctx,nx,ny-28,nx,ay+18,C('sky',0.25),1,[3,5]);
+  });
+
+  // App boxes
+  apps.forEach(a => {
+    const ax=a.x*W, ay=a.y*H;
+    ctx.beginPath(); ctx.roundRect(ax-50,ay-16,100,34,3);
+    ctx.fillStyle='rgba(56,189,248,0.06)'; ctx.fill();
+    ctx.strokeStyle=C('sky',0.35); ctx.lineWidth=1; ctx.stroke();
+    const lines=a.label.split('\n');
+    lines.forEach((l,i)=>txt(ctx,l,ax,ay-3+i*12,C('sky',0.75),9,'center'));
+  });
+
+  txt(ctx,'Lecture 16 Theory',W*0.5,H-8,C('white',0.2),9,'center');
+  txt(ctx,'Deep Learning Applications',W*0.5,22,C('sky',0.3),9,'center');
+}
+
+// ══════════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════════
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('sec-'+t.dataset.tab).classList.add('active');
+    setTimeout(() => {
+      const tab=t.dataset.tab;
+      if(tab==='projection') drawProjCanvas();
+      else if(tab==='gradproj') drawGPCanvas();
+      else if(tab==='lagrange') { drawLagCanvas(); }
+      else if(tab==='sensitivity') { drawSensCanvas(); drawGeomCanvas(); }
+      else if(tab==='deeplearning') drawDLCanvas();
+    }, 30);
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  resetGP();
+  drawProjCanvas();
+  setTimeout(drawGeomCanvas, 200);
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const active = document.querySelector('.section.active');
+    if (!active) return;
+    const tab = active.id.replace('sec-','');
+    if(tab==='projection') drawProjCanvas();
+    else if(tab==='gradproj') drawGPCanvas();
+    else if(tab==='lagrange') drawLagCanvas();
+    else if(tab==='sensitivity') { drawSensCanvas(); drawGeomCanvas(); }
+    else if(tab==='deeplearning') drawDLCanvas();
+  }, 150);
+});
+</script>
+</body>
+</html>
